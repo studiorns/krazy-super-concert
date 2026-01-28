@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Comments Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            color: #2d3748;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 2rem 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        
+        .metric-label {
+            font-size: 0.875rem;
+            color: #718096;
+            font-weight: 500;
+        }
+        
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .icon-total {
+            background: #e6f3ff;
+            color: #3b82f6;
+        }
+        
+        .icon-positive {
+            background: #d1fae5;
+            color: #10b981;
+        }
+        
+        .icon-negative {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+        
+        .icon-neutral {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+        
+        .metric-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .metric-subtitle {
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.75rem;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-positive {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+        
+        .progress-negative {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+        
+        .progress-neutral {
+            background: linear-gradient(90deg, #6b7280, #4b5563);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .tab {
+            padding: 0.875rem 1.5rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #6b7280;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+            bottom: -2px;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #1a202c;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-bottom: 1rem;
+        }
+        
+        .findings-list {
+            list-style: none;
+            margin-top: 1.5rem;
+        }
+        
+        .finding-item {
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid #667eea;
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .finding-number {
+            background: #667eea;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .finding-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #4a5568;
+        }
+        
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .topic-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 1.25rem;
+            transition: all 0.2s;
+        }
+        
+        .topic-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        
+        .topic-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1a202c;
+        }
+        
+        .topic-count {
+            background: #fee2e2;
+            color: #ef4444;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .topic-description {
+            font-size: 0.875rem;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+        
+        .comment-snippet {
+            background: #f9fafb;
+            border-left: 3px solid #ef4444;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 6px;
+        }
+        
+        .comment-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        
+        .comment-platform {
+            background: #667eea;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .comment-text {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #4a5568;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.25rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+        
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        .keyword-tag {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎭 Krazy Super Concert Sentiment Analysis</h1>
+        <p>Multi-Platform Sentiment Analysis Report - Facebook, Instagram & TikTok</p>
+    </div>
+    
+    <div class="container">
+        <!-- Key Metrics -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Total Comments</span>
+                    <div class="metric-icon icon-total">💬</div>
+                </div>
+                <div class="metric-value">669</div>
+                <div class="metric-subtitle">Across all platforms</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Positive Sentiment</span>
+                    <div class="metric-icon icon-positive">👍</div>
+                </div>
+                <div class="metric-value">20%</div>
+                <div class="metric-subtitle">132 positive comments</div>
+                <div class="progress-bar">
+                    <div class="progress-fill progress-positive" style="width: 20%"></div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Negative Sentiment</span>
+                    <div class="metric-icon icon-negative">👎</div>
+                </div>
+                <div class="metric-value">4.9%</div>
+                <div class="metric-subtitle">33 negative comments</div>
+                <div class="progress-bar">
+                    <div class="progress-fill progress-negative" style="width: 4.9%"></div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Neutral Sentiment</span>
+                    <div class="metric-icon icon-neutral">😐</div>
+                </div>
+                <div class="metric-value">75%</div>
+                <div class="metric-subtitle">504 neutral comments</div>
+                <div class="progress-bar">
+                    <div class="progress-fill progress-neutral" style="width: 75%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab" onclick="switchTab('topics')">Topics</button>
+            <button class="tab" onclick="switchTab('keywords')">Keywords</button>
+            <button class="tab" onclick="switchTab('negative')">Negative Analysis</button>
+            <button class="tab" onclick="switchTab('trends')">Trends</button>
+            <button class="tab" onclick="switchTab('methodology')">Methodology</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="card">
+                <h2 class="card-header">Sentiment Overview</h2>
+                <div class="chart-container">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+                
+                <ul class="findings-list">
+                    <li class="finding-item">
+                        <div class="finding-number">1</div>
+                        <div class="finding-text">
+                            <strong>Ramadan timing is the primary concern (4.9% negative):</strong> 27 out of 33 negative comments (82%) are about the event being scheduled during Ramadan, with fans requesting date changes and expressing disappointment.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">2</div>
+                        <div class="finding-text">
+                            <strong>Predominantly neutral sentiment (75%):</strong> Most comments are brief expressions of excitement (artist names, emojis) without strong positive/negative language.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">3</div>
+                        <div class="finding-text">
+                            <strong>Positive fan engagement (20%):</strong> 132 comments actively expressing enthusiasm about artist appearances, with "looking forward" and "can't wait" being common phrases.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">4</div>
+                        <div class="finding-text">
+                            <strong>Cultural sensitivity critical:</strong> All 27 Ramadan mentions (4% of total comments) express concern or criticism about event timing, indicating this is a significant issue for the Muslim audience in Dubai.
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-header">Platform Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="platformChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-value">27</div>
+                    <div class="stat-label">Ramadan Mentions (4.0%)</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">482</div>
+                    <div class="stat-label">Instagram Comments (72%)</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">144</div>
+                    <div class="stat-label">Facebook Comments (22%)</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">43</div>
+                    <div class="stat-label">TikTok Comments (6%)</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Topics Tab -->
+        <div id="topics" class="tab-content">
+            <div class="card">
+                <h2 class="card-header">Topic Clustering Analysis</h2>
+                <p style="color: #6b7280; margin-bottom: 1.5rem;">Analysis of 669 comments reveals key areas of interest and discussion among fans. Click on any topic to see detailed information.</p>
+                
+                <div class="topic-grid">
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🎵 Agnez Mo Requests</div>
+                            <div class="topic-count" style="background: #dbeafe; color: #3b82f6;">175 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            Fans requesting and expressing desire to see Indonesian artist Agnez Mo as a guest performer. Terms like "invite", "bring", and "queen" are prominent in this cluster.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🎤 KUN/Cai Xukun Fans</div>
+                            <div class="topic-count" style="background: #dbeafe; color: #3b82f6;">111 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            Comments expressing excitement about C-POP artist KUN (Cai Xukun), mentioning anticipation for performances and new album releases. High concentration of "looking forward" and "can't wait" phrases.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">👑 G-Dragon Excitement</div>
+                            <div class="topic-count" style="background: #dbeafe; color: #3b82f6;">62 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            K-POP fans expressing enthusiasm about G-Dragon's appearance, referring to him as "KPOP KING" and sharing excitement about the artist's participation in the event.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🌙 Ramadan Timing Concerns</div>
+                            <div class="topic-count">27 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            <strong style="color: #dc2626;">MAJOR NEGATIVE ISSUE:</strong> All comments about the event conflicting with Ramadan observance express concern or criticism. Users are requesting date changes, questioning the decision to hold a music event during the first day of Ramadan, and expressing disappointment about cultural insensitivity. Many state they cannot attend due to prayer obligations.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">📍 Dubai Event Interest</div>
+                            <div class="topic-count" style="background: #dbeafe; color: #3b82f6;">24 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            General comments about the Dubai location, venue, and excitement about having international artists perform in the UAE.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🎫 Ticketing & Logistics</div>
+                            <div class="topic-count">10 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            Comments about presale dates, public sale timing, ticketing website information, and other logistical concerns.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Keywords Tab -->
+        <div id="keywords" class="tab-content">
+            <div class="card">
+                <h2 class="card-header">Most Frequent Keywords</h2>
+                <div class="chart-container" style="height: 400px;">
+                    <canvas id="keywordsChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-header">Negative Comment Keywords</h2>
+                <p style="color: #6b7280; margin-bottom: 1rem;">Top keywords appearing in negative sentiment comments:</p>
+                <div class="keyword-cloud">
+                    <span class="keyword-tag">ramadan (26)</span>
+                    <span class="keyword-tag">date (7)</span>
+                    <span class="keyword-tag">ticket (7)</span>
+                    <span class="keyword-tag">presale (3)</span>
+                    <span class="keyword-tag">wait (20)</span>
+                    <span class="keyword-tag">dubai (24)</span>
+                    <span class="keyword-tag">forward (23)</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Negative Analysis Tab -->
+        <div id="negative" class="tab-content">
+            <div class="card">
+                <h2 class="card-header">Negative Comments Analysis</h2>
+                <p style="color: #6b7280; margin-bottom: 1.5rem;">
+                    <strong>33 negative comments identified (4.9% of total)</strong> - Ramadan timing is the overwhelming concern:
+                </p>
+                
+                <div class="topic-grid" style="margin-bottom: 2rem;">
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🌙 Ramadan Scheduling</div>
+                            <div class="topic-count">27 comments (82%)</div>
+                        </div>
+                        <div class="topic-description">
+                            <strong>PRIMARY CONCERN:</strong> Event scheduled on the first day/night of Ramadan. Users express disappointment, request date changes, and emphasize the cultural insensitivity of holding a music concert during this holy month. Many mention they cannot attend due to religious observance (prayer, fasting).
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🎫 Ticketing Issues</div>
+                            <div class="topic-count">3 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            Incorrect presale/public sale information being shared, with users pointing out discrepancies between promotional materials and official ticketing website.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">🌍 Other Concerns</div>
+                            <div class="topic-count">3 comments</div>
+                        </div>
+                        <div class="topic-description">
+                            Geographic availability (no US tour), general dissatisfaction with timing, and other miscellaneous complaints.
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 class="card-header" style="font-size: 1.1rem; margin-top: 2rem;">Sample Negative Comments - Ramadan Concerns</h3>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "The date is very bad. This is so unfair. We finally have an amazing line up and we're so excited for it but and then you choose the night of ramadan our holy month to make the concert?. You do realise dubai's people are muslim also right?. This is very disappointing to not be considerate about the people of the country. We don't go to concerts on ramadan 1 day before it isn't different. Cuz we pray on the night. A lot of us will not be able to go because of this."
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "Change the date!!! We don't want it in the night of Ramadan!! Even though I love GD so much and we been waiting for him to come to UAE, but respect our holy month!! Change it."
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "In RAMADAN?? Are you serious?"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "It's on Ramadan how r u expecting ppl to come let alone blasting music??"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "I am sure you know it is Ramadan on 17 Feb.... like seriously??"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "Whyyyyyyyy in Ramadan"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "Please move the date forward so it doesn't clash with Ramadan"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "1st day of ramadan? that's weird"
+                    </div>
+                </div>
+                
+                <h3 class="card-header" style="font-size: 1.1rem; margin-top: 2rem;">Sample Negative Comments - Other Issues</h3>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>Ticketing Issue</span>
+                    </div>
+                    <div class="comment-text">
+                        "Ur info is wrong the presale is on Thursday the public sale is on Friday according to the ticketing website and the presale sign up is already live."
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>Geographic</span>
+                    </div>
+                    <div class="comment-text">
+                        "No US this year?"
+                    </div>
+                </div>
+                
+                <div class="comment-snippet">
+                    <div class="comment-meta">
+                        <span class="comment-platform">Instagram</span>
+                        <span>🌙 Ramadan Related</span>
+                    </div>
+                    <div class="comment-text">
+                        "Let's see who's gonna attend dont even expect the tickets to be sold out u and ur dumb timing i wanted to see GD"
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Trends Tab -->
+        <div id="trends" class="tab-content">
+            <div class="card">
+                <h2 class="card-header">Platform-wise Sentiment Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="platformSentimentChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-header">Key Trends & Insights</h2>
+                <ul class="findings-list">
+                    <li class="finding-item">
+                        <div class="finding-number">1</div>
+                        <div class="finding-text">
+                            <strong>Ramadan timing is the critical issue:</strong> 82% of all negative sentiment (27 out of 33 negative comments) directly relates to the event being scheduled during Ramadan. This represents a significant cultural sensitivity failure.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">2</div>
+                        <div class="finding-text">
+                            <strong>Instagram dominates engagement:</strong> 72% of all comments come from Instagram (482 comments), making it the primary platform for audience interaction. Instagram also hosts 97% of all negative comments (32 out of 33).
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">3</div>
+                        <div class="finding-text">
+                            <strong>Artist-specific communities:</strong> Clear clustering around specific artists (KUN, G-Dragon, Agnez Mo) indicates strong fan communities with dedicated followings.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">4</div>
+                        <div class="finding-text">
+                            <strong>Muslim audience significantly impacted:</strong> Comments indicate many fans are torn between wanting to attend (due to artist lineup) and being unable to due to religious obligations during Ramadan.
+                        </div>
+                    </li>
+                    <li class="finding-item">
+                        <div class="finding-number">5</div>
+                        <div class="finding-text">
+                            <strong>Overall sentiment still manageable:</strong> Despite the Ramadan issue, 95.1% of comments are non-negative (19.7% positive + 75.3% neutral), indicating strong underlying interest in the event if the date issue can be addressed.
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-header">Account Performance</h2>
+                <div class="chart-container">
+                    <canvas id="accountChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Methodology Tab -->
+        <div id="methodology" class="tab-content">
+            <div class="card">
+                <h2 class="card-header">📊 Research Methodology</h2>
+                
+                <h3 style="font-size: 1.1rem; color: #1a202c; margin-bottom: 1rem; margin-top: 1.5rem;">Data Collection</h3>
+                <p style="color: #4a5568; line-height: 1.8; margin-bottom: 1.5rem;">
+                    This sentiment analysis is based on <strong>669 comments</strong> collected from multiple social media platforms between late 2024 and early 2025. The data was sourced using the following methodology:
+                </p>
+                
+                <div class="topic-grid" style="margin-bottom: 2rem;">
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">📱 Official Social Pages</div>
+                        </div>
+                        <div class="topic-description">
+                            Comments were collected from the <strong>Krazy Super Concert official social media accounts</strong> across Instagram, Facebook, and TikTok. This includes posts announcing the event, artist lineup, and ticket information.
+                        </div>
+                    </div>
+                    
+                    <div class="topic-card">
+                        <div class="topic-header">
+                            <div class="topic-name">📈 High-Reach Posts</div>
+                        </div>
+                        <div class="topic-description">
+                            Using <strong>Sprinklr social listening tools</strong>, we identified and scraped the <strong>top-performing posts</strong> (by reach and engagement) related to the Krazy Super Concert on Instagram, Facebook, and TikTok from partner accounts and media outlets.
+                        </div>
+                    </div>
+                </div>
+                
+                <h3 style="font-size: 1.1rem; color: #1a202c; margin-bottom: 1rem; margin-top: 2rem;">Data Sources Breakdown</h3>
+                
+                <div class="stats-grid" style="margin-bottom: 2rem;">
+                    <div class="stat-box">
+                        <div class="stat-value">502</div>
+                        <div class="stat-label">Krazy Super Concert<br>(75% of total)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value">67</div>
+                        <div class="stat-label">Time Out Dubai<br>(10% of total)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value">60</div>
+                        <div class="stat-label">Coca-Cola Arena<br>(9% of total)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value">34</div>
+                        <div class="stat-label">Full Circle Presents<br>(5% of total)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value">6</div>
+                        <div class="stat-label">Billboard<br>(1% of total)</div>
+                    </div>
+                </div>
+                
+                <h3 style="font-size: 1.1rem; color: #1a202c; margin-bottom: 1rem; margin-top: 2rem;">Platform Distribution</h3>
+                
+                <div class="stats-grid">
+                    <div class="stat-box" style="background: linear-gradient(135deg, #e1306c 0%, #c13584 100%);">
+                        <div class="stat-value">482</div>
+                        <div class="stat-label">Instagram Comments<br>(72% of total)</div>
+                    </div>
+                    <div class="stat-box" style="background: linear-gradient(135deg, #1877f2 0%, #0e5ba8 100%);">
+                        <div class="stat-value">144</div>
+                        <div class="stat-label">Facebook Comments<br>(22% of total)</div>
+                    </div>
+                    <div class="stat-box" style="background: linear-gradient(135deg, #000000 0%, #333333 100%);">
+                        <div class="stat-value">43</div>
+                        <div class="stat-label">TikTok Comments<br>(6% of total)</div>
+                    </div>
+                </div>
+                
+                <div class="card" style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 1.5rem; margin-top: 2rem;">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #1e40af; font-size: 1rem;">📝 Note on Data Quality</h4>
+                    <p style="margin: 0; color: #1e3a8a; font-size: 0.95rem; line-height: 1.6;">
+                        All comments were manually reviewed for quality and relevance. Spam, bot comments, and duplicate entries were removed from the analysis. The final dataset of 669 comments represents genuine user engagement and sentiment toward the Krazy Super Concert event.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+        
+        // Chart configurations
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        };
+        
+        // Sentiment Chart
+        const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+        new Chart(sentimentCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Positive', 'Negative', 'Neutral'],
+                datasets: [{
+                    label: 'Number of Comments',
+                    data: [132, 33, 504],
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(107, 114, 128, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(16, 185, 129, 1)',
+                        'rgba(239, 68, 68, 1)',
+                        'rgba(107, 114, 128, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                ...chartOptions,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Platform Chart
+        const platformCtx = document.getElementById('platformChart').getContext('2d');
+        new Chart(platformCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Instagram', 'Facebook', 'TikTok'],
+                datasets: [{
+                    data: [482, 144, 43],
+                    backgroundColor: [
+                        'rgba(147, 51, 234, 0.8)',
+                        'rgba(59, 130, 246, 0.8)',
+                        'rgba(236, 72, 153, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(147, 51, 234, 1)',
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(236, 72, 153, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: chartOptions
+        });
+        
+        // Keywords Chart
+        const keywordsCtx = document.getElementById('keywordsChart').getContext('2d');
+        new Chart(keywordsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Agnez Mo', 'KUN', 'G-Dragon', 'Ramadan', 'Dubai', 'Looking Forward', "Can't Wait", 'Stage', 'Ticket', 'Performance'],
+                datasets: [{
+                    label: 'Frequency',
+                    data: [175, 111, 62, 26, 24, 20, 7, 11, 7, 5],
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderColor: 'rgba(102, 126, 234, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                ...chartOptions,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // Platform Sentiment Chart
+        const platformSentimentCtx = document.getElementById('platformSentimentChart').getContext('2d');
+        new Chart(platformSentimentCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Facebook', 'Instagram', 'TikTok'],
+                datasets: [
+                    {
+                        label: 'Positive',
+                        data: [20, 101, 11],
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)'
+                    },
+                    {
+                        label: 'Negative',
+                        data: [0, 32, 1],
+                        backgroundColor: 'rgba(239, 68, 68, 0.8)'
+                    },
+                    {
+                        label: 'Neutral',
+                        data: [124, 349, 31],
+                        backgroundColor: 'rgba(107, 114, 128, 0.8)'
+                    }
+                ]
+            },
+            options: {
+                ...chartOptions,
+                scales: {
+                    x: {
+                        stacked: true
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // Account Chart
+        const accountCtx = document.getElementById('accountChart').getContext('2d');
+        new Chart(accountCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Krazy Super Concert', 'Time Out Dubai', 'Cocacola Arena', 'Full Circle Presents', 'Billboard'],
+                datasets: [{
+                    label: 'Comments',
+                    data: [502, 67, 60, 34, 6],
+                    backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                    borderColor: 'rgba(118, 75, 162, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                ...chartOptions,
+                indexAxis: 'y'
+            }
+        });
+    </script>
+</body>
+</html>
